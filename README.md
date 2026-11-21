@@ -1,222 +1,91 @@
 # Housing Price Predictor
 
-## Overview
+An end-to-end ML and MLOps project on the Ames Housing dataset: data ingestion, preprocessing, model comparison with hyperparameter tuning, experiment tracking with MLflow, a FastAPI prediction service, Docker packaging, and a GitHub Actions CI pipeline.
 
-Housing Price Predictor is an end-to-end Machine Learning and MLOps project built using the Ames Housing Dataset. The project covers the complete machine learning lifecycle, including data ingestion, preprocessing, model training, hyperparameter tuning, evaluation, experiment tracking with MLflow, model serving using FastAPI, and containerization using Docker.
+## Results
 
-The objective of this project is to predict residential property prices based on various housing features while following industry-standard machine learning and MLOps practices.
+Four algorithms (Linear Regression, Decision Tree, Random Forest, XGBoost), with Random Forest and XGBoost also tuned using `RandomizedSearchCV` (20 iterations, 5-fold CV). That gives 6 model variants. Metrics are on an 80/20 hold-out split (`random_state=42`).
 
-## Features
+| Model | R² | MAE | RMSE | CV mean R² |
+|---|---|---|---|---|
+| Best XGBoost (tuned) | 0.905 | _fill_ | _fill_ | 0.890 |
+| Best Random Forest (tuned) | _fill_ | _fill_ | _fill_ | _fill_ |
+| XGBoost | _fill_ | _fill_ | _fill_ | _fill_ |
+| Random Forest | _fill_ | _fill_ | _fill_ | _fill_ |
+| Decision Tree | _fill_ | _fill_ | _fill_ | _fill_ |
+| Linear Regression | _fill_ | _fill_ | _fill_ | _fill_ |
 
-* Data Ingestion using OpenML
-* Exploratory Data Analysis (EDA)
-* Data Preprocessing
-* Missing Value Handling
-* Feature Engineering
-* One-Hot Encoding
-* Multiple Regression Models
-* Hyperparameter Tuning using RandomizedSearchCV
-* Model Evaluation and Comparison
-* MLflow Experiment Tracking
-* FastAPI Inference API
-* Docker Containerization
+> **Note:** the target is transformed with `log1p(SalePrice)`, so MAE, MSE and RMSE are in log-price units, not dollars. The API converts predictions back with `expm1`.
 
-## Dataset
+## Pipeline
 
-**Dataset:** Ames Housing Dataset
-
-**Source:** OpenML Dataset ID 42165
-
-**Target Variable:** SalePrice
-
-The dataset contains detailed information about residential properties, including neighborhood information, construction details, house quality, basement features, garage information, and several other property-related attributes.
-
-## Models Used
-
-### Baseline Models
-
-* Linear Regression
-* Decision Tree Regressor
-* Random Forest Regressor
-* XGBoost Regressor
-
-### Tuned Models
-
-* Random Forest Regressor
-* XGBoost Regressor
-
-## Evaluation Metrics
-
-The models are evaluated using:
-
-* R² Score
-* Mean Absolute Error (MAE)
-* Mean Squared Error (MSE)
-* Root Mean Squared Error (RMSE)
-* 5-Fold Cross Validation Score
-
-## Project Structure
-
-```text
-Housing Price Predictor/
-│
-├── app/
-│   └── main.py
-│
-├── notebooks/
-│   └── eda.ipynb
-│
-├── src/
-│   ├── data_ingestion.py
-│   ├── preprocessing.py
-│   ├── train.py
-│   ├── evaluate.py
-│   ├── predict.py
-│   └── mlflow_tracking.py
-│
-├── models/
-├── reports/
-│
-├── Dockerfile
-├── requirements.txt
-├── README.md
-├── .gitignore
-└── mlflow.db
+```
+OpenML (Ames, ID 42165) -> preprocessing -> train 6 model variants -> evaluate -> MLflow
+                                                   |
+                                      best XGBoost -> FastAPI /predict -> Docker
 ```
 
-## Installation
+- **Ingestion** (`src/data_ingestion.py`): pulls the dataset from OpenML.
+- **Preprocessing** (`src/preprocessing.py`): median and "none/absent" imputation, `log1p` on skewed numeric columns and on the target.
+- **Training** (`src/train.py`): sklearn `Pipeline` with one-hot encoding, 4 baselines + 2 tuned models, saved with joblib.
+- **Evaluation** (`src/evaluate.py`): R², MAE, MSE, RMSE and 5-fold CV, written to `reports/model_evaluation.csv`.
+- **Tracking** (`src/mlflow_tracking.py`): logs each model's metrics and artifact to MLflow (SQLite backend).
+- **Serving** (`app/main.py`): FastAPI with a Pydantic-validated `POST /predict`.
 
-Clone the repository:
+## CI
+
+`.github/workflows/ci.yaml` runs on every push and pull request to `main`: it installs dependencies, runs the training pipeline, runs the evaluation pipeline, and builds the Docker image.
+
+## Run it
 
 ```bash
-git clone https://www.github.com/gandharvk422/housing-price-predictor
+git clone https://github.com/gandharvk422/housing-price-predictor
 cd housing-price-predictor
-```
-
-Install dependencies:
-
-```bash
 pip install -r requirements.txt
+
+python src/train.py            # creates models/
+python src/evaluate.py         # creates reports/model_evaluation.csv
+python src/mlflow_tracking.py  # logs runs to mlflow.db
 ```
 
-## Training Models
-
-The trained model files are not stored in the repository.
-
-Generate them locally using:
+MLflow UI:
 
 ```bash
-python src/train.py
+mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
 ```
 
-This command creates all trained model files inside the `models/` directory.
-
-## Model Evaluation
-
-Run:
+API:
 
 ```bash
-python src/evaluate.py
+uvicorn app.main:app --reload     # Swagger UI at http://127.0.0.1:8000/docs
 ```
 
-This command generates evaluation reports inside the `reports/` directory.
-
-## MLflow Experiment Tracking
-
-Track experiments:
-
-```bash
-python src/mlflow_tracking.py
-```
-
-Launch MLflow UI:
-
-```bash
-mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000 --workers 1
-```
-
-Open:
-
-```text
-http://127.0.0.1:5000
-```
-
-## FastAPI Inference API
-
-Run:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Open:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-The Swagger UI can be used to test predictions interactively.
-
-## Docker
-
-Build the Docker image:
+Docker (training runs during the image build, so it needs internet access to reach OpenML):
 
 ```bash
 docker build -t housing-price-predictor .
-```
-
-Run the container:
-
-```bash
 docker run -p 8000:8000 housing-price-predictor
 ```
 
-Open:
+## Project structure
 
-```text
-http://localhost:8000/docs
+```
+app/main.py              FastAPI service
+src/                     ingestion, preprocessing, train, evaluate, predict, mlflow_tracking
+notebooks/eda.ipynb      exploratory analysis
+.github/workflows/       CI
+Dockerfile
 ```
 
-During Docker image creation, the training pipeline is executed automatically to generate all required model files inside the container.
+`models/`, `reports/`, `mlruns/` and `mlflow.db` are generated and git-ignored.
 
-## Technologies Used
+## Limitations and next steps
 
-* Python
-* Pandas
-* NumPy
-* Scikit-Learn
-* XGBoost
-* MLflow
-* FastAPI
-* Docker
-* Joblib
-* OpenML
-* Pydantic
-
-## Generated Artifacts
-
-The following files and folders are generated automatically and are excluded from version control:
-
-```text
-models/
-reports/
-mlruns/
-mlflow.db
-```
-
-## Future Improvements
-
-* GitHub Actions CI/CD
-* Cloud Deployment
-* Model Monitoring
-* Automated Retraining
-* Streamlit Frontend
-* Model Registry Integration
+- Imputation statistics are computed before the train/test split, which leaks a small amount of information. Moving imputation inside the sklearn pipeline would fix it.
+- The CV scores for the tuned models are computed on the same training data used for tuning, so they are slightly optimistic.
+- CI checks that the pipelines run, but there are no unit tests yet.
+- Next: pin dependency versions, add tests, deploy the API, add drift monitoring.
 
 ## Author
 
-**Gandharv Kulkarni**
-
-GitHub: https://github.com/gandharvk422
-
-LinkedIn: https://www.linkedin.com/in/gandharvk422
+Gandharv Kulkarni · [LinkedIn](https://www.linkedin.com/in/gandharvk422) · [GitHub](https://github.com/gandharvk422)
