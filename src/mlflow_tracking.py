@@ -16,10 +16,10 @@ def load_models():
     models = {
         "Linear Regression": joblib.load("models/linear_model.pkl"),
         "Decision Tree": joblib.load("models/tree_model.pkl"),
-        "Random Forest Baseline": joblib.load("models/linear_model.pkl"),
-        "XGBoost Baseline": joblib.load("models/linear_model.pkl"),
-        "Random Forest Tuned": joblib.load("models/linear_model.pkl"),
-        "XGBoost Tuned": joblib.load("models/linear_model.pkl"),
+        "Random Forest Baseline": joblib.load("models/rf_model.pkl"),
+        "XGBoost Baseline": joblib.load("models/xgb_model.pkl"),
+        "Random Forest Tuned": joblib.load("models/best_rf_model.pkl"),
+        "XGBoost Tuned": joblib.load("models/best_xgb_model.pkl"),
     }
 
     return models
