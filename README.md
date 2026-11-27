@@ -6,14 +6,14 @@ An end-to-end ML and MLOps project on the Ames Housing dataset: data ingestion, 
 
 Four algorithms (Linear Regression, Decision Tree, Random Forest, XGBoost), with Random Forest and XGBoost also tuned using `RandomizedSearchCV` (20 iterations, 5-fold CV). That gives 6 model variants. Metrics are on an 80/20 hold-out split (`random_state=42`).
 
-| Model | R² | MAE | RMSE | CV mean R² |
-|---|---|---|---|---|
-| Best XGBoost (tuned) | 0.905 | _fill_ | _fill_ | 0.890 |
-| Best Random Forest (tuned) | _fill_ | _fill_ | _fill_ | _fill_ |
-| XGBoost | _fill_ | _fill_ | _fill_ | _fill_ |
-| Random Forest | _fill_ | _fill_ | _fill_ | _fill_ |
-| Decision Tree | _fill_ | _fill_ | _fill_ | _fill_ |
-| Linear Regression | _fill_ | _fill_ | _fill_ | _fill_ |
+| Model | R² Score | MAE | MSE | RMSE | CV Mean R² |
+|---|---|---|---|---|---|
+| Best XGBoost | 0.904883 | 0.090137 | 0.017750 | 0.133228 | 0.889942 |
+| Linear Regression | 0.893780 | 0.090210 | 0.019822 | 0.140790 | 0.824789 |
+| Random Forest | 0.883918 | 0.099923 | 0.021662 | 0.147181 | 0.861721 |
+| XGBoost | 0.880100 | 0.102313 | 0.022375 | 0.149582 | 0.854735 |
+| Best Random Forest | 0.853122 | 0.106501 | 0.027409 | 0.165557 | 0.853466 |
+| Decision Tree | 0.770482 | 0.152785 | 0.042831 | 0.206956 | 0.711609 |
 
 > **Note:** the target is transformed with `log1p(SalePrice)`, so MAE, MSE and RMSE are in log-price units, not dollars. The API converts predictions back with `expm1`.
 

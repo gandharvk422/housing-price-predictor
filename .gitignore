@@ -12,3 +12,4 @@ venv/
 .venv/
 
 mlflow.db
+housing-price-predictor.png
